@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+:root{--bg:#f4f4f2;--t:#1d1d1f;--s:#6e6e73;--l:#d8d8d4}@media(prefers-color-scheme:dark){:root{--bg:#2a2b2a;--t:#f2f2f0;--s:#9a9a9f;--l:#454644}}
+body{margin:0;padding:18px;background:var(--bg);color:var(--t);font:13px -apple-system,system-ui,sans-serif}
+h4{margin:16px 0 8px;font-size:12px;color:var(--s);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid var(--l)}.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:16px;flex:none;cursor:pointer}
+.t{flex:1;min-width:0}.t input{font:inherit;font-weight:600;background:transparent;color:inherit;border:0;width:100%;outline:0}.t small{color:var(--s);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{cursor:pointer;color:var(--s);padding:4px 8px;font-size:16px}.x:hover{color:#ff453a}
+button{font:inherit;padding:7px 12px;border-radius:8px;border:0;background:#0a63d6;color:#fff;cursor:pointer;margin-top:10px}
+.cy{display:flex;gap:10px;align-items:center;margin-top:10px}
+</style></head><body>
+<h4 style="margin-top:0">Folders on the wheel (click an icon to change it)</h4><div id="list"></div>
+<button id="add">+ Add folder…</button>
+<h4>Options</h4>
+<div class="cy"><span>Shake sensitivity</span><input type="range" id="sens" min="2" max="5"><span id="sv"></span></div>
+<div class="cy"><input type="checkbox" id="login"><label for="login">Open at login</label></div>
+<script>
+const EM=["🖼️","🎬","💼","🧾","🚀","🗑️","📚","🎵","🏠","✈️","💡","📦","📥","🖥️"],CO=["#4a90e2","#9b59d0","#f5a623","#34c759","#ff6b6b","#8e8e93","#ff2d92","#30b0c7"];
+let S;const $=id=>document.getElementById(id),save=()=>api.set(S);
+function draw(){$('list').innerHTML='';S.folders.forEach((f,i)=>{const r=document.createElement('div');r.className='row';
+ r.innerHTML='<div class="ic"></div><div class="t"><input><small></small></div><div class="x">✕</div>';
+ const ic=r.querySelector('.ic');ic.textContent=f.emoji;ic.style.background=f.color;
+ ic.onclick=()=>{const k=EM.indexOf(f.emoji);f.emoji=EM[(k+1)%EM.length];f.color=CO[(CO.indexOf(f.color)+1)%CO.length];save();draw()};
+ const inp=r.querySelector('input');inp.value=f.name;inp.onchange=()=>{f.name=inp.value||f.name;save()};r.querySelector('small').textContent=f.path;
+ r.querySelector('.x').onclick=()=>{if(S.folders.length<=2)return alert('Keep at least 2 folders');S.folders.splice(i,1);save();draw()};$('list').appendChild(r)})}
+$('add').onclick=async()=>{if(S.folders.length>=10)return alert('Wheel is full (10 max)');const p=await api.pick();if(!p)return;
+ S.folders.push({id:String(Date.now()),name:p.split('/').pop(),path:p,emoji:EM[S.folders.length%EM.length],color:CO[S.folders.length%CO.length]});save();draw()};
+const lv=['','','Low','Medium','High','Very high'];
+$('sens').oninput=e=>{S.sensitivity=+e.target.value;$('sv').textContent=lv[S.sensitivity];save()};
+$('login').onchange=e=>api.login(e.target.checked);
+api.get().then(s=>{S=s;$('sens').value=S.sensitivity;$('sv').textContent=lv[S.sensitivity];draw()});
+</script></body></html>

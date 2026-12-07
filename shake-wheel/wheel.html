@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box}html,body{margin:0;width:260px;height:260px;background:transparent;overflow:hidden;font-family:-apple-system,system-ui,sans-serif;user-select:none}
+#c{position:absolute;left:20px;top:20px;width:220px;height:220px}
+#ring{position:absolute;inset:0;border-radius:50%;background:linear-gradient(160deg,rgba(222,228,224,.92),rgba(190,199,194,.9));box-shadow:0 14px 36px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.6);-webkit-mask:radial-gradient(circle,transparent 0 49px,#000 50px);opacity:0;transform:scale(.4);transition:opacity .18s,transform .22s cubic-bezier(.2,1.4,.4,1)}
+#hole{position:absolute;left:60px;top:60px;width:100px;height:100px;border-radius:50%;box-shadow:inset 0 2px 8px rgba(0,0,0,.3),0 0 0 1px rgba(255,255,255,.5);display:grid;place-items:center;opacity:0;transition:opacity .2s}
+#lab{font-size:12px;font-weight:600;color:#fff;text-shadow:0 1px 4px #000c;text-align:center;padding:0 8px;opacity:0}
+.on #ring,.on #hole{opacity:1}.on #ring{transform:scale(1)}
+.slot{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border-radius:10px;display:grid;place-items:center;font-size:19px;opacity:0;transform:scale(.3);transition:transform .15s,opacity .2s,box-shadow .15s;box-shadow:0 2px 6px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.25)}
+.on .slot{opacity:1;transform:scale(1)}.on .slot.hot{transform:scale(1.35);box-shadow:0 0 0 2.5px #fff,0 8px 18px rgba(0,0,0,.45)}
+</style></head><body><div id="c"><div id="ring"></div><div id="hole"><div id="lab"></div></div><div id="slots"></div></div>
+<script>
+const slots=document.getElementById('slots'),lab=document.getElementById('lab');let F=[],hot=-1;
+function render(){slots.innerHTML='';F.forEach((f,i)=>{const a=-Math.PI/2+i*2*Math.PI/F.length,s=document.createElement('div');s.className='slot';
+ s.style.left=110+Math.cos(a)*80+'px';s.style.top=110+Math.sin(a)*80+'px';s.style.transitionDelay=i*20+'ms';
+ s.style.background=`linear-gradient(150deg,${f.color},${f.color}99 60%,#0005)`;s.textContent=f.emoji;slots.appendChild(s)})}
+function setHot(h){if(h===hot)return;hot=h;[...slots.children].forEach((s,i)=>s.classList.toggle('hot',i===h));if(h>=0){lab.textContent=F[h].name;lab.style.opacity=1}else lab.style.opacity=0}
+function sector(x,y){const dx=x-130,dy=y-130,d=Math.hypot(dx,dy);if(d<42||d>128||!F.length)return -1;let a=Math.atan2(dy,dx)+Math.PI/2;if(a<0)a+=2*Math.PI;return Math.round(a/(2*Math.PI/F.length))%F.length}
+api.onShow(d=>{F=d.folders;render();setHot(-1);requestAnimationFrame(()=>document.body.classList.add('on'))});
+api.onHide(()=>{document.body.classList.remove('on');setHot(-1)});
+addEventListener('dragenter',e=>e.preventDefault());
+addEventListener('dragover',e=>{e.preventDefault();setHot(sector(e.clientX,e.clientY))});
+addEventListener('drop',async e=>{e.preventDefault();const h=hot;setHot(-1);if(h<0){api.hide();return}
+ const dt=e.dataTransfer,files=[...dt.files];
+ const uri=(dt.getData('text/uri-list')||dt.getData('text/plain')||'').split(/\r?\n/).find(l=>l&&!l.startsWith('#'))||'';
+ const items=[];for(const f of files){const p=api.pathFor(f);items.push(p?{path:p}:{name:f.name||'image',data:await f.arrayBuffer()})}
+ if(!items.length&&uri)items.push({url:uri.trim()});
+ await api.drop(F[h].id,items)});
+</script></body></html>
